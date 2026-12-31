@@ -88,9 +88,8 @@ ignore = ["E501"]
 known-third-party = ["pycircuit"]
 
 [tool.ruff.lint.per-file-ignores]
-# pyCircuit captures assignments to module state inside Rules and Methods.
-"src/pycircuit/wse_lite/model/{core,ssa}.py" = ["F841"]
-"src/pycircuit/wse_lite/model/router.py" = ["F841"]
+# pyCircuit captures state assignments and forward references to the BSP broadcast.
+"src/pycircuit/wse_lite/model/{bsp,core,mesh_3x3,mesh_5x8,router,ssa}.py" = ["F841"]
 "src/pycircuit/wse_lite/scripts/bench.py" = ["F841"]
 "src/pycircuit/wse_lite/scripts/{run,verify}.py" = ["T201"]
 "src/wse_model/acir/**/*.py" = ["N803", "N806", "N815"]

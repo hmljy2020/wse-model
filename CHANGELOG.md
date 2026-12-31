@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add the standalone [WSE-Lite 3×3 and 5×8 meshes](src/pycircuit/wse_lite/README.md) with JSON
-  workloads, 100 MiB of SRAM per core and timed Tile transfers.
+  workloads, 100 MiB of SRAM per core, timed Tile transfers and eight BSP barrier slots.
 
 - Repository scaffolding: governance documents, packaging, lint/format
   configuration, CI, documentation skeleton, and the model package layout.

@@ -20,6 +20,13 @@ experiment settings. Each router rotates over five inputs. A consumer counts
 a Tile once when the final write commits. Programs wait for required data
 before halting.
 
+The example exposes eight BSP slots to JSON programs. Each slot has a fixed
+group of cores. Once every member arrives, the group advances together on
+the next cycle. Routing and writeback continue while cores wait. Programs
+use Subscribe and Wait to establish data readiness separately. These slots
+and the one-cycle release are example settings. Calendar keeps its internal
+synchronization and physical timing assumptions.
+
 ## Consequences
 
 The example uses a single clock, XY routing and local notification counters.

@@ -16,6 +16,7 @@ WAIT_ANY = 8
 WRITE_NOTIFY = 9
 BNE = 10
 JMP = 11
+BSP = 12
 
 
 @ac.struct
@@ -34,6 +35,7 @@ class Instruction:
     latency: ac.u8 = 1
     from_sram: ac.u1
     src: ac.u27
+    slot: ac.u3
 
 
 @ac.struct
@@ -41,6 +43,7 @@ class ProgramWord:
     loading: ac.u1
     address: ac.u5
     instruction: Instruction
+    groups: ac.u8
 
 
 def bit_offset(offset: ac.u11) -> ac.u14:
