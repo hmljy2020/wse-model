@@ -1,0 +1,267 @@
+diff --git a/TimingSim/frontend/bctrl/BIssue.cpp b/TimingSim/frontend/bctrl/BIssue.cpp
+index d3f5f2ad14d8ff24ed40e9cb80b7cddad757c7af..c7cef5ccc4b64eede9ebbc15fcefe0d8ee83c707 100644
+--- a/TimingSim/frontend/bctrl/BIssue.cpp
++++ b/TimingSim/frontend/bctrl/BIssue.cpp
+@@ -165,0 +166,3 @@
++    const bool compute = cmd->biqType == BIQType::CUBE_IQ || cmd->biqType == BIQType::VEC_IQ;
++    if (top->GetSim()->ExtGate(cmd->stid, cmd->bid, compute))
++        return true;
+diff --git a/TimingSim/frontend/bctrl/BROB.cpp b/TimingSim/frontend/bctrl/BROB.cpp
+index b7a1d34c924a269b6162783830ad06d89182b866..5c6dcae7132285d7a29eac1e43c646ea4fe54254 100644
+--- a/TimingSim/frontend/bctrl/BROB.cpp
++++ b/TimingSim/frontend/bctrl/BROB.cpp
+@@ -304,0 +305 @@
++    GetSim()->ExtCancel(stid,bidVal);
+@@ -323,0 +325 @@
++    if (GetSim()->ExtHold(stid,cPtr)) return false;
+diff --git a/TimingSim/frontend/rob/SPEROB.cpp b/TimingSim/frontend/rob/SPEROB.cpp
+index 98df47060a5af8c21624495a6078156e4932b02d..eb9211dbe6d0401ff9a535bb71ade572b2d10b94 100644
+--- a/TimingSim/frontend/rob/SPEROB.cpp
++++ b/TimingSim/frontend/rob/SPEROB.cpp
+@@ -214,0 +215 @@
++    GetSim()->ExtAllocate(inst);
+diff --git a/TimingSim/infra/SimSys.cpp b/TimingSim/infra/SimSys.cpp
+index bbcd3c19be55c36ff29ac83abd72e6d195b528e0..105e27049c784490dbba5530310428b2980723a3 100644
+--- a/TimingSim/infra/SimSys.cpp
++++ b/TimingSim/infra/SimSys.cpp
+@@ -43,0 +44,155 @@
++// Everything visible to other modules changes at Commit. Work records intent.
++void SimSys::ExtAllocate(const std::shared_ptr<SimInstInfo> &inst) {
++    if (!extChannel || inst->opcode != Opcode::OP_ADDI)
++        return;
++    const uint64_t bin = inst->binary;
++    unsigned rs = (bin >> 15) & 31;
++    if ((bin & 0xe0007fffULL) == 0x60000095ULL && rs >= 2 && rs <= 5)
++        extEvents.push_back({inst->stid, inst->bid, inst->bpc, unsigned((bin >> 20) & 511),
++                             ExtEvent::Allocate, inst});
++}
++void SimSys::ExtCancel(unsigned tid, unsigned bid) {
++    if (extChannel)
++        extEvents.push_back({tid, ROBID(bid, false), 0, 0, ExtEvent::Cancel, nullptr});
++}
++bool SimSys::ExtGate(unsigned tid, ROBID bid, bool independent) const {
++    if (!extChannel)
++        return false;
++    for (const auto &entry : extSlots[tid]) {
++        const ExtSlot &s = entry.second;
++        if (s.done || !LessROBID(s.bid, bid))
++            continue;
++        if ((s.flags & ExtFence) || ((s.flags & ExtReply) && !independent))
++            return true;
++    }
++    return false;
++}
++bool SimSys::ExtHold(unsigned tid, ROBID bid) {
++    if (!extChannel)
++        return false;
++    auto it = extSlots[tid].find(bid.val);
++    if (it == extSlots[tid].end() || it->second.bid != bid)
++        return false;
++    bool done = it->second.done;
++    extEvents.push_back({tid, bid, 0, 0, done ? ExtEvent::Retire : ExtEvent::Head, nullptr});
++    return !done;
++}
++void SimSys::ExtDrain() {
++    if (!extChannel)
++        return;
++    for (const auto &slots : extSlots)
++        for (const auto &item : slots)
++            if (item.second.draining) {
++                FlushAllL1SCBs();
++                return;
++            }
++}
++void SimSys::ExtCommit() {
++    if (!extChannel)
++        return;
++    const unsigned n = core->configs.threadCount;
++    // First discard squashed blocks and mark the non-speculative heads.
++    for (const ExtEvent &e : extEvents) {
++        auto &slots = extSlots[e.tid];
++        if (e.kind == ExtEvent::Cancel || e.kind == ExtEvent::Retire) {
++            slots.erase(e.bid.val);
++        } else if (e.kind == ExtEvent::Allocate) {
++            ExtSlot &s = slots[e.bid.val];
++            unsigned k = ((e.input->binary >> 15) & 31) - 2;
++            if (k == 0)
++                s = ExtSlot();
++            s.inputs[k] = e.input;
++            s.bid = e.bid;
++            s.pc = e.pc;
++            s.flags = e.flags;
++        } else {
++            auto it = slots.find(e.bid.val);
++            if (it != slots.end() && it->second.bid == e.bid)
++                it->second.atHead = true;
++        }
++    }
++    extEvents.clear();
++    ExtSlot *head[4] = {};
++    for (unsigned t = 0; t < n; ++t)
++        for (auto &item : extSlots[t])
++            if (item.second.atHead && !item.second.done)
++                head[t] = &item.second;
++
++    // Match and broadcast at most one reply per cycle.
++    ExternalResult result;
++    if (extChannel->receive(result)) {
++        if (result.tid >= n || !head[result.tid] || !head[result.tid]->sent ||
++            head[result.tid]->tag != result.tag)
++            throw std::logic_error("unmatched external result");
++        bool collective = head[result.tid]->flags & ExtCollective;
++        for (unsigned t = 0; t < n; ++t)
++            if (collective || t == result.tid) {
++                if (!head[t] || head[t]->tag != result.tag)
++                    throw std::logic_error("external result participant mismatch");
++                // r2 is read/write. Feed the original physical register and
++                // younger operands already captured by the issue queues.
++                auto &iex = core->iex[SCALAR_IEX];
++                const auto tag = head[t]->inputs[0]->psrcs_[0]->ptag;
++                iex->setGPR(tag, result.value, t);
++                iex->iq.deliveryData(tag, result.value);
++                head[t]->done = true;
++                head[t] = nullptr;
++            }
++    }
++
++    // Freeze the selected request until the external device accepts it.
++    if (!extValid) {
++        for (unsigned i = 0; i < n; ++i) {
++            unsigned t = (extRound + i) % n;
++            ExtSlot *s = head[t];
++            if (!s || s->sent)
++                continue;
++            if (s->flags & ExtCollective) {
++                if (t != 0)
++                    continue;
++                bool all = true;
++                for (unsigned u = 1; u < n; ++u)
++                    all = all && head[u] && head[u]->pc == s->pc && head[u]->flags == s->flags;
++                if (!all)
++                    continue;
++            }
++            if (s->flags & ExtRelease) {
++                if (!s->draining || !MemorySystemDrained()) {
++                    s->draining = true;
++                    continue;
++                }
++                s->draining = false;
++                WriteThroughAllCaches();
++            }
++            extPayload.op = s->flags & 15;
++            extPayload.tid = t;
++            extPayload.tag = ((extTicket++ & 63) << 2) | t;
++            extPayload.reply = (s->flags & ExtReply) != 0;
++            for (unsigned k = 0; k < 4; ++k) {
++                const auto &u = s->inputs[k];
++                if (!u || u->psrcs_.empty() || !u->psrcs_[0] ||
++                    ((u->binary >> 20) & 511) != s->flags)
++                    throw std::logic_error("incomplete external marker block");
++                extPayload.args[k] = u->psrcs_[0]->data;
++            }
++            extValid = true;
++            break;
++        }
++    }
++
++    if (extValid && extChannel->offer(extPayload)) {
++        unsigned t = extPayload.tid;
++        if (!head[t])
++            throw std::logic_error("external head lost");
++        const bool collective = head[t]->flags & ExtCollective;
++        for (unsigned u = 0; u < n; ++u)
++            if (collective || u == t) {
++                head[u]->tag = extPayload.tag;
++                head[u]->sent = true;
++                head[u]->done = !extPayload.reply;
++            }
++        extRound = (t + 1) % n;
++        extValid = false;
++    }
++}
++
+@@ -76,0 +232 @@
++    ExtDrain();
+@@ -332,0 +489 @@
++    ExtCommit();
+@@ -1650,0 +1808,2 @@
++    extChannel = dynamic_cast<ExternalChannel *>(soc);
++    if (extChannel && !extChannel->enabled()) extChannel = nullptr;
+diff --git a/TimingSim/infra/SimSys.h b/TimingSim/infra/SimSys.h
+index 198b79e4618d6378db6a1224f4ac344e2f156fcd..b2825df8b8fb311f35cd8996df1b3bb266e71e38 100644
+--- a/TimingSim/infra/SimSys.h
++++ b/TimingSim/infra/SimSys.h
+@@ -32,0 +33 @@
++#include "external_channel.hpp"
+@@ -187,0 +189,33 @@
++    // Generic external marker flags. The device interprets the low opcode bits.
++    enum ExtFlag { ExtRelease = 32, ExtFence = 64, ExtReply = 128, ExtCollective = 256 };
++    struct ExtSlot {
++        ROBID bid;
++        uint64_t pc = 0;
++        unsigned flags = 0;
++        bool atHead = false;
++        bool sent = false;
++        bool done = false;
++        bool draining = false;
++        uint32_t tag = 0;
++        std::shared_ptr<class SimInstInfo> inputs[4];
++    };
++    struct ExtEvent {
++        unsigned tid;
++        ROBID bid;
++        uint64_t pc;
++        unsigned flags;
++        enum Kind { Allocate, Cancel, Head, Retire } kind;
++        std::shared_ptr<class SimInstInfo> input;
++    };
++    ExternalChannel *extChannel = nullptr;
++    std::map<unsigned, ExtSlot> extSlots[4];
++    std::vector<ExtEvent> extEvents;
++    unsigned extRound = 0, extTicket = 0;
++    ExternalRequest extPayload = {};
++    bool extValid = false;
++    void ExtAllocate(const std::shared_ptr<class SimInstInfo> &inst);
++    bool ExtGate(unsigned tid, ROBID bid, bool independent) const;
++    void ExtCancel(unsigned tid, unsigned bid);
++    bool ExtHold(unsigned tid, ROBID bid);
++    void ExtCommit();
++    void ExtDrain();
+diff --git a/TimingSim/infra/external_channel.hpp b/TimingSim/infra/external_channel.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..ef878c17cde61130bddb20f762199214a025597b
+--- /dev/null
++++ b/TimingSim/infra/external_channel.hpp
+@@ -0,0 +1,19 @@
++#pragma once
++#include <cstdint>
++
++// C++11 interface shared by the private timing build and its SoC adapter.
++struct ExternalRequest {
++  uint32_t op, tid, tag;
++  bool reply;
++  uint64_t args[4];
++};
++struct ExternalResult {
++  uint32_t tid, tag;
++  uint64_t value;
++};
++struct ExternalChannel {
++  virtual ~ExternalChannel() = default;
++  virtual bool enabled() const = 0;
++  virtual bool offer(const ExternalRequest &) = 0;
++  virtual bool receive(ExternalResult &) = 0;
++};
+diff --git a/TimingSim/scalar_pe/iex/iex_iq.cpp b/TimingSim/scalar_pe/iex/iex_iq.cpp
+index ef77cc22571afa1d9bd72d29962ebd6857001eb1..3d713678e552f4c9463ea3e9d1c7ba2361b3d1f6 100644
+--- a/TimingSim/scalar_pe/iex/iex_iq.cpp
++++ b/TimingSim/scalar_pe/iex/iex_iq.cpp
+@@ -101,0 +102,8 @@
++    if (top->GetSim()->extChannel) {
++        bool independent = !OpcodeIsLoad(inst->opcode) && !OpcodeIsStore(inst->opcode);
++        for (const auto &src : inst->psrcs_)
++            if (src && src->type == OperandType::OPD_GREG && src->value == 2)
++                independent = false;
++        if (top->GetSim()->ExtGate(inst->stid, inst->bid, independent))
++            return true;
++    }

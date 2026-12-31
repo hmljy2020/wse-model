@@ -1,0 +1,10 @@
+[submodule "external/pyCircuit"]
+	path = wse-ssm/external/pyCircuit
+	url = https://github.com/PTO-ISA/pyCircuit.git
+[submodule "external/SuperScalarModel"]
+	path = wse-ssm/external/SuperScalarModel
+	url = https://github.com/LinxISA/SuperScalarModel.git
+[submodule "wse-ssm/reference/pto-spec"]
+	path = wse-ssm/reference/pto-spec
+	url = https://github.com/PTO-ISA/pto-spec.git
+	update = none
