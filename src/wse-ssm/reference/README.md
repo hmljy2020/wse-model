@@ -2,7 +2,7 @@
 
 `pto-spec` 是可选的参考子模块。它固定在 PTO ISA 0.61.0 草案的提交 `a55795eba965833de79942d9b86faa4d27e3b075`。仿真器的构建和测试不依赖这份规范。
 
-有上游仓库读取权限时，在 `wse-ssm/` 目录下显式检出。
+有上游仓库读取权限时，在 `src/wse-ssm/` 目录下显式检出。
 
 ```bash
 git submodule update --init --checkout -- reference/pto-spec

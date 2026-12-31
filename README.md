@@ -32,10 +32,10 @@ migration boundary and the remaining interface decisions.
 
 ## WSE-SSM timing simulator
 
-[WSE-SSM](wse-ssm/README.md) runs a gfsim timing core on each node of a 3×3 or
-5×8 pyCircuit mesh. Its [architecture](wse-ssm/docs/architecture.md),
-[40-core FP8 FFN timeline](wse-ssm/docs/ffn-40.svg), and
-[known issues](wse-ssm/docs/issues/README.md) describe the experimental timing
+[WSE-SSM](src/wse-ssm/README.md) runs a gfsim timing core on each node of a 3×3 or
+5×8 pyCircuit mesh. Its [architecture](src/wse-ssm/docs/architecture.md),
+[40-core FP8 FFN timeline](src/wse-ssm/docs/ffn-40.svg), and
+[known issues](src/wse-ssm/docs/issues/README.md) describe the experimental timing
 model. The FP8 example passes the transfer checks and fails the numerical
 comparison. The simulator has its own CMake build and requires read access
 to SuperScalarModel. The Python model and its tests run independently.
@@ -56,6 +56,8 @@ to SuperScalarModel. The Python model and its tests run independently.
 ## Repository layout
 
 ```text
+src/wse-ssm/   gfsim timing cores, pyCircuit fabric and ELF workloads
+external/      shared pyCircuit checkout
 src/wse_model/
   calendar/    routeBits codec, keys, opcodes, epochs, expVal, validation, table
   noc/         2D mesh, flit format, stateless forwarding, CalReg, delivery

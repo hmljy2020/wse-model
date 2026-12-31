@@ -4,7 +4,7 @@
 
 ## 复现
 
-在仓库根目录完成构建后，取 [FP8 FFN](../../scripts/asm/ffn_fp8.py) 的核 7 程序。其余七个核只执行退出，核 6 的 SRAM 继续接收数据。将 NoC 降到 20 MHz，让发送端在首个 ACK 前用满 8 个槽。
+在 `src/wse-ssm/` 目录下完成构建后，取 [FP8 FFN](../../scripts/asm/ffn_fp8.py) 的核 7 程序。其余七个核只执行退出，核 6 的 SRAM 继续接收数据。将 NoC 降到 20 MHz，让发送端在首个 ACK 前用满 8 个槽。
 
 ```bash
 d=build/ffn-pressure

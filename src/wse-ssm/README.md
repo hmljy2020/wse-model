@@ -19,11 +19,11 @@ WSE-SSM 是一个多核时序模拟器。它把 SuperScalarModel（SSM）的 gfs
 
 ## 构建与测试
 
-需要小端 Linux、Git、CMake 3.25+、Ninja、Python 3.11+、C++20 工具链，以及版本匹配的 LLVM 和 MLIR 22.1.8。构建需要 pyCircuit 和 SuperScalarModel 两个子模块的读取权限。以下命令从 wse-model 仓库根目录开始，后续操作均在 `wse-ssm/` 目录下执行。
+需要小端 Linux、Git、CMake 3.25+、Ninja、Python 3.11+、C++20 工具链，以及版本匹配的 LLVM 和 MLIR 22.1.8。构建需要 pyCircuit 和 SuperScalarModel 两个子模块的读取权限。以下命令从 wse-model 仓库根目录开始，进入 `src/wse-ssm/` 后，后续命令均在该目录下执行。
 
 ```bash
-cd wse-ssm
-git submodule update --init --recursive -- external/pyCircuit external/SuperScalarModel
+git submodule update --init --recursive -- external/pyCircuit src/wse-ssm/external/SuperScalarModel
+cd src/wse-ssm
 cmake -S . -B build -G Ninja -DWSE_JOBS=8
 cmake --build build
 ctest --test-dir build --output-on-failure

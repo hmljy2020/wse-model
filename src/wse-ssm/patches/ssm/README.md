@@ -38,7 +38,7 @@ wakeup. Keep native SSM defects in the [issue log](../../docs/issues/README.md).
 | `infra/SimSys.h`, `infra/SimSys.cpp` | Own per-instance state, release ordering, request selection and result writeback |
 | `infra/external_channel.hpp` | Define the generic request and result interface |
 
-From the project root, after setting up the build environment, run
+After setting up the build environment, run these commands from `src/wse-ssm/`.
 
 ```sh
 cmake -S . -B build -G Ninja

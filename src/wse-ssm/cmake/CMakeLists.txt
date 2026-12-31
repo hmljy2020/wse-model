@@ -23,7 +23,7 @@ function(dut name shape)
         COMMAND "${Python3_EXECUTABLE}" "${scripts}/compile.py" "${WSE_BUILD}" "${name}" "${shape}" ${inputs}
         DEPENDS ${inputs} "${scripts}/compile.py" "${scripts}/topology.py" "${scripts}/bindings.py"
                 "${WSE_BUILD}/sdk/bin/pycircuit" "${WSE_BUILD}/sdk/bin/pycircuit-emit"
-                "${WSE_ROOT}/external/pyCircuit/tests/compiler/lit/CodeGen/Inputs/unpack_bundle.py"
+                "${WSE_ROOT}/../../external/pyCircuit/tests/compiler/lit/CodeGen/Inputs/unpack_bundle.py"
         VERBATIM)
     add_library(dut-${unit} STATIC "${src}" "${adapter}/${name}.cpp")
     target_compile_features(dut-${unit} PUBLIC cxx_std_20)

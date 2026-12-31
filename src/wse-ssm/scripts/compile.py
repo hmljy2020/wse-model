@@ -8,7 +8,7 @@ import sys
 from bindings import bind, ports
 from topology import topology
 
-ROOT = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[3]
 
 
 def main():
@@ -87,7 +87,7 @@ def main():
     subprocess.run(
         [
             sys.executable,
-            ROOT
+            REPO
             / "external/pyCircuit/tests/compiler/lit/CodeGen/Inputs/unpack_bundle.py",
             out / "cpp.json",
             out / "cpp",
