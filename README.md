@@ -30,15 +30,19 @@ interfaces. The executable model below still follows the earlier baseline;
 [decision 0007](docs/decisions/0007-superscalarnpu-whitepaper.md) records that
 migration boundary and the remaining interface decisions.
 
-## WSE-SSM timing simulator
+## Models in this fork
 
-[WSE-SSM](src/wse-ssm/README.md) runs a gfsim timing core on each node of a 3×3 or
-5×8 pyCircuit mesh. Its [architecture](src/wse-ssm/docs/architecture.md),
-[40-core FP8 FFN timeline](src/wse-ssm/docs/ffn-40.svg), and
-[known issues](src/wse-ssm/docs/issues/README.md) describe the experimental timing
-model. The FP8 example passes the transfer checks and fails the numerical
-comparison. The simulator has its own CMake build and requires read access
-to SuperScalarModel. The Python model and its tests run independently.
+| Model | Use it for | Inputs |
+| --- | --- | --- |
+| [WSE Model](src/wse_model/) | Calendar legality, scheduling and architecture analysis | Python API and CLI |
+| [WSE-Lite](src/wse-lite/README.md) | Tile transfers, event notification and BSP synchronization on a 3×3 or 5×8 pyCircuit mesh | [JSON workloads](src/wse-lite/workloads/) |
+| [WSE-SSM](src/wse-ssm/README.md) | Instruction timing, SRAM contention and compute/communication overlap on the same mesh sizes | Per-core ELF programs running on gfsim |
+
+The two simulators share the pinned pyCircuit submodule. WSE-Lite can run
+independently. Only WSE-SSM needs access to SuperScalarModel. See the
+[SSM integration](src/wse-ssm/docs/architecture.md) and
+[40-core FP8 FFN timeline](src/wse-ssm/docs/ffn-40.svg). That example passes
+the transfer checks and fails the [numerical comparison](src/wse-ssm/docs/issues/matmul.md).
 
 ## What is modeled (earlier baseline)
 
@@ -56,6 +60,7 @@ to SuperScalarModel. The Python model and its tests run independently.
 ## Repository layout
 
 ```text
+src/wse-lite/  programmable pyCircuit mesh and JSON workloads
 src/wse-ssm/   gfsim timing cores, pyCircuit fabric and ELF workloads
 external/      shared pyCircuit checkout
 src/wse_model/
@@ -87,7 +92,7 @@ The model is deliberately split into **two layers**:
 ## Getting started
 
 ```bash
-git clone https://github.com/PTO-ISA/wse-model.git
+git clone https://github.com/hmljy2020/wse-model.git
 cd wse-model
 
 python3 -m venv .venv

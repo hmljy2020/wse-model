@@ -1,0 +1,4 @@
+[tool.ruff.lint.per-file-ignores]
+# pyCircuit captures assignments to persistent module state inside rules.
+"model/{bsp,core,mesh_*,router,ssa}.py" = ["F841"]
+"scripts/bench.py" = ["F841"]
