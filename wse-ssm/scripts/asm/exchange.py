@@ -37,7 +37,7 @@ def images(count, *, warm=False):
         *per_pe(9, OUTBOX, 10),
         *per_pe(10, INBOX, 10),
         *per_pe(11, OUTPUT, 10),
-        addi(17, 0, 64)
+        addi(17, 0, 64),
     )
     if warm:
         # Complete a real read before either peer may overwrite the inbox.

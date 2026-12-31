@@ -41,7 +41,7 @@ def exchange(data, received):
         expected[8192:12288] = data[i][4096:8192]
         expected[12288:20480] = data[i - 1][4096:8192] * 2
         compare(i, ram, expected)
-    print(f"PASS {count} nodes, four PE copies and exchange of {4*count} panels")
+    print(f"PASS {count} nodes, four PE copies and exchange of {4 * count} panels")
 
 
 def matrix_product(data):
@@ -75,7 +75,7 @@ def ring(data, received, stride):
         if actual[final : final + TILE] != fp32(total):
             raise AssertionError(f"core {i} did not reduce all products")
     print(
-        f"PASS {count} cores, {count-1} rounds, {count*count*len(lanes)} FP32 results, "
+        f"PASS {count} cores, {count - 1} rounds, {count * count * len(lanes)} FP32 results, "
         f"all cores hold the sum of all {count} matrix products",
         flush=True,
     )
@@ -251,7 +251,7 @@ def mla(data, received, result, rotations=6):
             list(map(sum, zip(*(v for panel in panels for v in panel), strict=True)))
         )
         actual = received[root][output : output + len(total)]
-        outputs.append(unpack_from(f"<{16*n}f", actual))
+        outputs.append(unpack_from(f"<{16 * n}f", actual))
         wrong += sum(
             actual[i : i + 4] != total[i : i + 4] for i in range(0, len(total), 4)
         )
@@ -291,7 +291,7 @@ def mla(data, received, result, rotations=6):
             raise AssertionError("MLA schedule does not cover K exactly once")
 
     print(
-        f"MLA: {len(bad_transfers)}/{5*(8*rotations+7)} transferred buffers differ from source SRAM, "
+        f"MLA: {len(bad_transfers)}/{5 * (8 * rotations + 7)} transferred buffers differ from source SRAM, "
         f"{wrong}/9216 FP32 outputs differ from reference",
         flush=True,
     )

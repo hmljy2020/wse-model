@@ -2,7 +2,7 @@
 
 WSE-SSM 是一个多核时序模拟器。它把 SuperScalarModel（SSM）的 gfsim 时序核接入 pyCircuit 实现的二维 Mesh，支持 3×3 和 5×8 两种拓扑。每个核执行独立的 ELF，可以从指令提交一路跟踪到远端 SRAM 写入、事件唤醒和后续计算。
 
-[架构与协议](docs/architecture.md) · [回归与性能验证](docs/validation.md) · [已知问题](docs/issues/README.md) · [SSM 补丁](patches/ssm/README.md)
+[架构与协议](docs/architecture.md) · [回归与性能验证](docs/validation.md) · [已知问题](docs/issues/README.md) · [SSM 补丁](patches/ssm/README.md) · [NoC 带宽分析](docs/reports/deepseek-noc-roofline.md) · [PTO 参考版本](reference/README.md)
 
 ## 一次跨核传输如何完成
 
@@ -19,10 +19,11 @@ WSE-SSM 是一个多核时序模拟器。它把 SuperScalarModel（SSM）的 gfs
 
 ## 构建与测试
 
-需要小端 Linux、Git、CMake 3.25+、Ninja、Python 3.11+、C++20 工具链，以及版本匹配的 LLVM 和 MLIR 22.1.8。请确认有两个子模块的读取权限。
+需要小端 Linux、Git、CMake 3.25+、Ninja、Python 3.11+、C++20 工具链，以及版本匹配的 LLVM 和 MLIR 22.1.8。构建需要 pyCircuit 和 SuperScalarModel 两个子模块的读取权限。以下命令从 wse-model 仓库根目录开始，后续操作均在 `wse-ssm/` 目录下执行。
 
 ```bash
-git submodule update --init --recursive
+cd wse-ssm
+git submodule update --init --recursive -- external/pyCircuit external/SuperScalarModel
 cmake -S . -B build -G Ninja -DWSE_JOBS=8
 cmake --build build
 ctest --test-dir build --output-on-failure

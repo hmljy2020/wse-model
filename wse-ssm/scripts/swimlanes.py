@@ -78,15 +78,25 @@ def intervals(path, *, compact=False):
             yield i, 1, "BSP" if v == 12 else "Wait", active.pop(key), wake, name
             yield i, 1, "Response", wake, t, name + " · CU"
         elif k == "resume":
-            yield i, 1, "Response", fifo[
-                "rsp", key
-            ].popleft(), t, f"{OPS[v]} · T{thread} tag {tag} · SSM"
+            yield (
+                i,
+                1,
+                "Response",
+                fifo["rsp", key].popleft(),
+                t,
+                f"{OPS[v]} · T{thread} tag {tag} · SSM",
+            )
         elif k == "source":
             fifo["src", packet].append(t)
         elif k == "tx":
-            yield i, 2, "DMA + TX queue", fifo[
-                "src", packet
-            ].popleft(), t, f"ID {v} · {d['bytes']} B"
+            yield (
+                i,
+                2,
+                "DMA + TX queue",
+                fifo["src", packet].popleft(),
+                t,
+                f"ID {v} · {d['bytes']} B",
+            )
             fifo["tx", packet].append(t)
         elif k == "inject":
             dest = d["peer"]
@@ -101,18 +111,28 @@ def intervals(path, *, compact=False):
                 if dest != i:
                     raise ValueError("transfer changed destination")
                 transfers[src, v] = start, dest, t
-            yield src, 3, "Mesh", fifo[
-                "mesh", src, i, v
-            ].popleft(), t, f"ID {v} · {src} → {i}"
+            yield (
+                src,
+                3,
+                "Mesh",
+                fifo["mesh", src, i, v].popleft(),
+                t,
+                f"ID {v} · {src} → {i}",
+            )
             fifo["rx", src, i, v].append(t)
         elif k == "rx":
             src = d["from"]
             yield i, 4, "RX CDC", fifo["rx", src, i, v].popleft(), t, f"ID {v} ← {src}"
             active["write", i] = t
         elif k == "write":
-            yield i, 4, "SRAM write", active[
-                "write", i
-            ], t, f"ID {d['txn']} · {v:#x} · {d['bytes']} B"
+            yield (
+                i,
+                4,
+                "SRAM write",
+                active["write", i],
+                t,
+                f"ID {d['txn']} · {v:#x} · {d['bytes']} B",
+            )
             active["write", i] = t
         elif k in ("arrival", "ack"):
             if compact and k == "ack":
@@ -123,9 +143,14 @@ def intervals(path, *, compact=False):
                 detail = f"{i} → {dest} · ID {v}"
                 yield i, 2, "Send", start, end, detail
                 yield dest, 4, "Receive", start, end, detail
-            yield i, 4 if k == "arrival" else 2, (
-                "Arrival" if k == "arrival" else "ACK"
-            ), t, t, f"ID {v}"
+            yield (
+                i,
+                4 if k == "arrival" else 2,
+                ("Arrival" if k == "arrival" else "ACK"),
+                t,
+                t,
+                f"ID {v}",
+            )
     waiting = any(k[0] != "write" for k in active)
     if transfers or blocked or waiting or any(fifo.values()):
         raise ValueError(f"incomplete communication trace in {path}")
@@ -219,7 +244,7 @@ def render(folder, stats, core_traces=None):
     rank = {name: i for i, name in enumerate(names)}
     tracks = []
     for i, lane, j in names:
-        title = f"{i:02}   {labels[lane]}" + (f"  · {j+1}" if j else "")
+        title = f"{i:02}   {labels[lane]}" + (f"  · {j + 1}" if j else "")
         tracks.append([title, i])
         events.append(
             dict(

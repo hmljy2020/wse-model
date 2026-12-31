@@ -24,7 +24,7 @@
 | 资源 | 峰值计算 | 结果 |
 |---|---|---:|
 | 单节点 FP8 算力 $P$ | 每拍 $16\times4\times32$ 次逻辑乘加，每次 2 FLOP，1.65 GHz | 6.7584 TFLOP/s |
-| 单向链路带宽 $B$ | [Link](../../model/wse/router.py#L69) 每拍 64 B，2 GHz | 128 GB/s |
+| 单向链路带宽 $B$ | [NoC Link](../../model/wse/router.py#L69) 每拍 64 B，2 GHz | 128 GB/s |
 
 [Cube 配置](../../external/SuperScalarModel/configs/cube.toml#L34)给出 M、N 和基准 K 宽度。[FP8 微操作](../../external/SuperScalarModel/TimingSim/pe/cube/CubeCore.cpp#L469)沿 K 覆盖 32 个元素。按每拍发射一个微操作、[逻辑乘加数](../../external/SuperScalarModel/TimingSim/pe/cube/CubeCore.cpp#L1505)计，FP8 峰值是 FP32 的 4 倍。
 

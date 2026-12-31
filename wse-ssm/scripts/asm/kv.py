@@ -117,7 +117,7 @@ def images(count=40, *, large=False):
 
     def matrix(rows, cols):
         return pack(
-            f"<{rows*cols}f", *(rng.randrange(-8, 9) / 8 for _ in range(rows * cols))
+            f"<{rows * cols}f", *(rng.randrange(-8, 9) / 8 for _ in range(rows * cols))
         )
 
     result = []

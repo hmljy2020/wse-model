@@ -30,6 +30,16 @@ interfaces. The executable model below still follows the earlier baseline;
 [decision 0007](docs/decisions/0007-superscalarnpu-whitepaper.md) records that
 migration boundary and the remaining interface decisions.
 
+## WSE-SSM timing simulator
+
+[WSE-SSM](wse-ssm/README.md) runs a gfsim timing core on each node of a 3×3 or
+5×8 pyCircuit mesh. Its [architecture](wse-ssm/docs/architecture.md),
+[40-core FP8 FFN timeline](wse-ssm/docs/ffn-40.svg), and
+[known issues](wse-ssm/docs/issues/README.md) describe the experimental timing
+model. The FP8 example passes the transfer checks and fails the numerical
+comparison. The simulator has its own CMake build and requires read access
+to SuperScalarModel. The Python model and its tests run independently.
+
 ## What is modeled (earlier baseline)
 
 | Area | Model content | Source of truth |

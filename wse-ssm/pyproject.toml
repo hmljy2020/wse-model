@@ -1,3 +1,6 @@
+[tool.ruff]
+extend-exclude = ["external", "reference/pto-spec"]
+
 [tool.ruff.lint.per-file-ignores]
 # pyCircuit captures assignments to persistent module state inside rules.
 "model/wse/{bsp,router,ssa}.py" = ["F841"]

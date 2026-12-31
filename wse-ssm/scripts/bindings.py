@@ -77,7 +77,7 @@ def ports(out, name, rows, cols):
     code = f"""#pragma once
 #include "pycircuit_system.hpp"
 #include <array>
-constexpr unsigned Columns={cols}, Capacity={cols*rows};
+constexpr unsigned Columns={cols}, Capacity={cols * rows};
 static auto pins({name}_dut::Inputs &v) {{ return std::array{{{ins}}}; }}
 """
     if name == "mesh":
